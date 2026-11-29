@@ -640,6 +640,7 @@ mod win {
     }
 
     fn apply_desktop_chrome(window: &WebviewWindow) -> Result<(), String> {
+        crate::auxiliary::guard_taskbar_style(window, false);
         window
             .set_decorations(false)
             .map_err(|err| err.to_string())?;
