@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -215,17 +216,24 @@ function PictureTile({
       title={picture.name}
       ref={tile}
       disabled={busy}
+      aria-busy={active}
       onClick={onPick}
       className={cn(
         "flex flex-col rounded-lg p-1 text-left outline-none transition-colors duration-150",
         "hover:bg-accent focus-visible:ring-2 focus-visible:ring-sel",
         active ? "bg-sel-soft ring-1 ring-sel" : "ring-1 ring-transparent",
-        "disabled:opacity-50",
+        busy && !active ? "opacity-50" : null,
       )}
     >
-      <span className="block aspect-square overflow-hidden rounded-md bg-surface-2">
+      <span className="relative block aspect-square overflow-hidden rounded-md bg-surface-2">
         {src ? (
           <img src={src} alt="" className="size-full object-cover" />
+        ) : null}
+        {active ? (
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/45 text-label text-white">
+            <LoaderCircle className="size-5 animate-spin" aria-hidden />
+            Setting…
+          </span>
         ) : null}
       </span>
       <span className="mt-1 line-clamp-2 text-label text-ink">{picture.name}</span>

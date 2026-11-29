@@ -14,6 +14,7 @@ assert.equal(isPicture({ kind: "image" }), true)
 assert.equal(isPicture({ kind: "document", extension: "jfif" }), true)
 assert.equal(isPicture({ kind: "document", path: "C:\\shot.PNG" }), true)
 assert.equal(isPicture({ kind: "app", extension: "exe" }), false)
+assert.equal(isPicture({ kind: "image", path: "C:\\Downloads\\demo.gif" }), false)
 
 function icon(name: string, kind: string, ext: string): HarvestedIcon {
   return {

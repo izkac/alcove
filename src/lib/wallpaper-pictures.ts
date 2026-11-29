@@ -8,7 +8,6 @@ const PICTURE_EXT = new Set([
   "jpg",
   "jpeg",
   "jfif",
-  "gif",
   "webp",
   "bmp",
   "tif",
@@ -31,11 +30,13 @@ export function isPicture(icon: {
   extension?: string
   path?: string
 }): boolean {
-  if (icon.kind === "image") return true
   const fromExt = (icon.extension ?? "").toLowerCase()
-  if (PICTURE_EXT.has(fromExt)) return true
   const fromPath = (icon.path ?? "").split(".").pop()?.toLowerCase() ?? ""
-  return PICTURE_EXT.has(fromPath)
+  // A GIF is nearly always a recording, and Windows shows only its first
+  // frame: picked as a wallpaper it froze a screen capture under the desk.
+  if (fromExt === "gif" || fromPath === "gif") return false
+  if (icon.kind === "image") return true
+  return PICTURE_EXT.has(fromExt) || PICTURE_EXT.has(fromPath)
 }
 
 export function picturesIn(

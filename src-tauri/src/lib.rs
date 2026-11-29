@@ -236,20 +236,27 @@ async fn pick_wallpaper() -> Result<Option<String>, String> {
         .map_err(|err| err.to_string())?
 }
 
+/// Blocking thread, not the main one. Windows answers only once Explorer has
+/// converted the picture, which takes seconds for a large photo, and on the
+/// main thread that froze the whole desk: it looked as if nothing happened.
 #[tauri::command]
-fn set_wallpaper(path: String) -> Result<(), String> {
-    harvest::set_wallpaper(&path)
+async fn set_wallpaper(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || harvest::set_wallpaper(&path))
+        .await
+        .map_err(|err| err.to_string())?
 }
 
 /// `color` is CSS "#rrggbb"; anything else is refused rather than guessed at.
 #[tauri::command]
-fn set_wallpaper_color(color: String) -> Result<(), String> {
+async fn set_wallpaper_color(color: String) -> Result<(), String> {
     let hex = color.trim().trim_start_matches('#');
     if hex.len() != 6 || !hex.chars().all(|ch| ch.is_ascii_hexdigit()) {
         return Err(format!("not a colour: {color}"));
     }
     let rgb = u32::from_str_radix(hex, 16).map_err(|err| err.to_string())?;
-    harvest::set_wallpaper_color(rgb)
+    tauri::async_runtime::spawn_blocking(move || harvest::set_wallpaper_color(rgb))
+        .await
+        .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]

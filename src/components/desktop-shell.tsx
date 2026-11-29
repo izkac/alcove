@@ -80,6 +80,19 @@ type DesktopShellProps = {
   desktop: AlcoveDesktopApi
 }
 
+/**
+ * The wallpaper fitted to this desk. The fitted copy is cached on disk, so
+ * reading it once before announcing a change makes every desk repaint at once
+ * instead of each decoding the new photo while the old one stays up.
+ */
+function prepareBackground() {
+  const scale = window.devicePixelRatio || 1
+  return invoke<{ color: string; imageUrl: string | null }>("desktop_background", {
+    width: Math.max(1, Math.round(window.innerWidth * scale)),
+    height: Math.max(1, Math.round(window.innerHeight * scale)),
+  })
+}
+
 export function DesktopShell({ desktop }: DesktopShellProps) {
   const { state } = desktop
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -439,10 +452,20 @@ const DesktopWorkspace = memo(function DesktopWorkspace({
       toast("Changing the wallpaper is only on Windows")
       return
     }
-    return invoke("set_wallpaper", { path }).then(() => {
-      announceWallpaperChange()
-      toast("Wallpaper changed")
-    })
+    const progress = toast.loading("Setting the wallpaper…")
+    return invoke("set_wallpaper", { path })
+      .then(() => {
+        toast.loading("Fitting it to your screens…", { id: progress })
+        return prepareBackground()
+      })
+      .then(() => {
+        announceWallpaperChange()
+        toast.success("Wallpaper changed", { id: progress })
+      })
+      .catch((err) => {
+        toast.error(err instanceof Error ? err.message : String(err), { id: progress })
+        throw err
+      })
   }
 
   /** Clear the wallpaper and leave a plain colour. */
@@ -451,12 +474,15 @@ const DesktopWorkspace = memo(function DesktopWorkspace({
       toast("Changing the background is only on Windows")
       return
     }
+    const progress = toast.loading("Setting the background…")
     invoke("set_wallpaper_color", { color })
       .then(() => {
         announceWallpaperChange()
-        toast("Background set")
+        toast.success("Background set", { id: progress })
       })
-      .catch((err) => toast(err instanceof Error ? err.message : String(err)))
+      .catch((err) =>
+        toast.error(err instanceof Error ? err.message : String(err), { id: progress }),
+      )
   }
 
   function typingInField() {
@@ -1393,10 +1419,7 @@ function Wallpaper({ onColor }: { onColor?: (hex: string) => void }) {
       )
       return
     }
-    invoke<{ color: string; imageUrl: string | null }>("desktop_background", {
-      width: Math.max(1, Math.round(window.innerWidth * (window.devicePixelRatio || 1))),
-      height: Math.max(1, Math.round(window.innerHeight * (window.devicePixelRatio || 1))),
-    })
+    prepareBackground()
       .then((next) => {
         const color = next.color || "#191919"
         const imageUrl = next.imageUrl
